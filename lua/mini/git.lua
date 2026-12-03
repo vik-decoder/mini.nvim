@@ -860,8 +860,23 @@ H.command_make_on_done = function(cmd_data, is_done_track)
 
     -- Ensure that all buffers are up to date (avoids "The file has been
     -- changed since reading it" warning)
-    vim.tbl_map(function(buf_id) vim.cmd('checktime ' .. buf_id) end, vim.api.nvim_list_bufs())
+    H.command_checktime()
   end)
+end
+
+H.command_checktime = function()
+  if vim.fn.getcmdwintype() ~= '' then
+    local gr = vim.api.nvim_create_augroup('MiniGitChecktime', { clear = true })
+    vim.api.nvim_create_autocmd('CmdwinLeave', {
+      group = gr,
+      once = true,
+      callback = function() vim.schedule(H.command_checktime) end,
+      desc = 'Check file changes after command-line window',
+    })
+    return
+  end
+
+  vim.tbl_map(function(buf_id) vim.cmd('checktime ' .. buf_id) end, vim.api.nvim_list_bufs())
 end
 
 H.command_show_stdout = function(cmd_data)
